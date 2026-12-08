@@ -1427,8 +1427,37 @@ cases<ClickingEnterOpts>(
       },
       expectedValue: false,
     },
+    'while menuIsOpen && inputValue matches no option > should invoke event.preventDefault':
+      {
+        props: {
+          ...BASIC_PROPS,
+          menuIsOpen: true,
+          inputValue: 'no such option',
+        },
+        expectedValue: true,
+      },
+    'while menuIsOpen && no options && empty inputValue > should not invoke event.preventDefault':
+      {
+        props: {
+          ...BASIC_PROPS,
+          menuIsOpen: true,
+          options: [],
+        },
+        expectedValue: false,
+      },
   }
 );
+
+test('hitting Enter with no matching option while composing should not invoke event.preventDefault', () => {
+  let { container } = render(
+    <Select {...BASIC_PROPS} menuIsOpen inputValue="no such option" />
+  );
+  const input = container.querySelector('input.react-select__input')!;
+  fireEvent.compositionStart(input);
+
+  // fireEvent returns false when preventDefault was called
+  expect(fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 })).toBe(true);
+});
 
 // QUESTION: Is this test right? I tried right clicking on the dropdown indicator in a browser and the select opened but this test says it shouldn't?
 cases(

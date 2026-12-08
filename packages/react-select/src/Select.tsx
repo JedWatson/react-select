@@ -1631,8 +1631,13 @@ export default class Select<
           break;
         }
         if (menuIsOpen) {
-          if (!focusedOption) return;
           if (this.isComposing) return;
+          if (!focusedOption) {
+            // The user typed something that can't be selected or created.
+            // Swallow Enter so it doesn't submit a surrounding form.
+            if (inputValue) break;
+            return;
+          }
           this.selectOption(focusedOption);
           break;
         }

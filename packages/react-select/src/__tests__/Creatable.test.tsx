@@ -345,3 +345,21 @@ cases<CustomOpts>(
     },
   }
 );
+
+test('hitting Enter on an invalid new option should not submit the form', () => {
+  const onChange = jest.fn();
+  const { container } = render(
+    <Creatable
+      {...BASIC_PROPS}
+      menuIsOpen
+      inputValue="not allowed"
+      isValidNewOption={() => false}
+      onChange={onChange}
+    />
+  );
+  const input = container.querySelector('input.react-select__input')!;
+
+  // fireEvent returns false when preventDefault was called
+  expect(fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 })).toBe(false);
+  expect(onChange).not.toHaveBeenCalled();
+});
