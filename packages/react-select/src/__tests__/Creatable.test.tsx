@@ -345,3 +345,31 @@ cases<CustomOpts>(
     },
   }
 );
+
+cases(
+  'should not offer to create an option made only of spaces',
+  ({ inputValue }) => {
+    const { container } = render(
+      <Creatable
+        {...BASIC_PROPS}
+        menuIsOpen
+        options={[]}
+        inputValue={inputValue}
+      />
+    );
+    expect(container.querySelector('.react-select__option')).toBeNull();
+  },
+  {
+    'one space': { inputValue: ' ' },
+    'several spaces': { inputValue: '   ' },
+  }
+);
+
+test('should still offer to create text that has spaces around it', () => {
+  const { container } = render(
+    <Creatable {...BASIC_PROPS} menuIsOpen options={[]} inputValue=" new " />
+  );
+  expect(container.querySelector('.react-select__option')!.textContent).toEqual(
+    'Create " new "'
+  );
+});
