@@ -87,7 +87,7 @@ const builtins = {
     accessors: Accessors<Option>
   ) =>
     !(
-      !inputValue ||
+      !inputValue.trim() ||
       selectValue.some((option) =>
         compareOption(inputValue, option, accessors)
       ) ||
