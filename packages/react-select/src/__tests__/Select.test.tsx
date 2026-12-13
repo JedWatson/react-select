@@ -2539,6 +2539,40 @@ test('accessibility > keeps announcements working after translation wraps them',
   expect(log.textContent).not.toBe('');
 });
 
+test('accessibility > updates the result count after a translator clones the messages', () => {
+  const { container, rerender } = render(<Select {...BASIC_PROPS} menuIsOpen />);
+  const input = container.querySelector('input.react-select__input')!;
+  const log = container.querySelector('[role="log"]')!;
+  fireEvent.focus(input);
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(log.textContent).toContain('17 results available');
+  for (const child of Array.from(log.children)) {
+    log.replaceChild(child.cloneNode(true), child);
+  }
+  log.querySelector('#aria-guidance')!.textContent = 'Hilfe';
+
+  rerender(<Select {...BASIC_PROPS} menuIsOpen inputValue="10" />);
+  expect(log.textContent).not.toContain('17 results available');
+  expect(log.textContent).toContain('1 result available');
+  expect(log.textContent).toContain('Hilfe');
+  fireEvent.blur(input);
+  expect(log.textContent).toBe('');
+});
+
+test('accessibility > resumes announcements after a translator flattens the log', () => {
+  const { container } = render(<Select {...BASIC_PROPS} menuIsOpen />);
+  const input = container.querySelector('input.react-select__input')!;
+  const log = container.querySelector('[role="log"]')!;
+  fireEvent.focus(input);
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  log.textContent = 'Übersetzung';
+  fireEvent.blur(input);
+  expect(log.textContent).toBe('');
+  fireEvent.focus(input);
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(log.textContent).toContain('17 results available');
+});
+
 test('accessibility > announces already selected values when focused', () => {
   let { container } = render(
     <Select {...BASIC_PROPS} options={OPTIONS} value={OPTIONS[0]} />

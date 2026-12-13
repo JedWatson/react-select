@@ -2,4 +2,4 @@
 'react-select': patch
 ---
 
-Prevent a crash when a page translator wraps screen reader messages and the select loses focus.
+Keep screen reader announcements current and prevent crashes when a page translator wraps or replaces messages in the select's live region.
