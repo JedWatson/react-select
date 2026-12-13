@@ -196,27 +196,34 @@ const LiveRegion = <
     isInitialFocus,
   ]);
 
-  const ScreenReaderText = (
-    <Fragment>
-      <span id="aria-selection">{ariaSelected}</span>
-      <span id="aria-focused">{ariaFocused}</span>
-      <span id="aria-results">{ariaResults}</span>
-      <span id="aria-guidance">{ariaGuidance}</span>
-    </Fragment>
-  );
+  // Translators can reparent these spans. Clear their text instead of removing
+  // them from a parent that may no longer contain them.
+  const renderMessages = (active: boolean) => {
+    const message = (messageId: string, text: string) => (
+      <span id={active ? messageId : undefined}>{active ? text : ''}</span>
+    );
+    return (
+      <Fragment>
+        {message('aria-selection', ariaSelected)}
+        {message('aria-focused', ariaFocused)}
+        {message('aria-results', ariaResults)}
+        {message('aria-guidance', ariaGuidance)}
+      </Fragment>
+    );
+  };
 
   return (
     <Fragment>
       {/* We use 'aria-describedby' linked to this component for the initial focus */}
       {/* action, then for all other actions we use the live region below */}
-      <A11yText id={id}>{isInitialFocus && ScreenReaderText}</A11yText>
+      <A11yText id={id}>{renderMessages(isInitialFocus)}</A11yText>
       <A11yText
         aria-live={ariaLive}
         aria-atomic="false"
         aria-relevant="additions text"
         role="log"
       >
-        {isFocused && !isInitialFocus && ScreenReaderText}
+        {renderMessages(isFocused && !isInitialFocus)}
       </A11yText>
     </Fragment>
   );
