@@ -2513,6 +2513,66 @@ test('accessibility > A11yTexts can be provided through ariaLiveMessages prop', 
   );
 });
 
+test('accessibility > keeps announcements working after translation wraps them', () => {
+  const wrapMessages = (region: Element) => {
+    const wrapper = document.createElement('font');
+    wrapper.append(...Array.from(region.childNodes));
+    region.appendChild(wrapper);
+  };
+  const { container } = render(<Select {...BASIC_PROPS} menuIsOpen />);
+  const input = container.querySelector('input.react-select__input')!;
+  const description = container.querySelector('[id$="-live-region"]')!;
+  const log = container.querySelector('[role="log"]')!;
+  fireEvent.focus(input);
+  expect(description.textContent).not.toBe('');
+  wrapMessages(description);
+
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(description.textContent).toBe('');
+  expect(log.textContent).not.toBe('');
+  wrapMessages(log);
+
+  fireEvent.blur(input);
+  expect(log.textContent).toBe('');
+  fireEvent.focus(input);
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(log.textContent).not.toBe('');
+});
+
+test('accessibility > updates the result count after a translator clones the messages', () => {
+  const { container, rerender } = render(<Select {...BASIC_PROPS} menuIsOpen />);
+  const input = container.querySelector('input.react-select__input')!;
+  const log = container.querySelector('[role="log"]')!;
+  fireEvent.focus(input);
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(log.textContent).toContain('17 results available');
+  for (const child of Array.from(log.children)) {
+    log.replaceChild(child.cloneNode(true), child);
+  }
+  log.querySelector('#aria-guidance')!.textContent = 'Hilfe';
+
+  rerender(<Select {...BASIC_PROPS} menuIsOpen inputValue="10" />);
+  expect(log.textContent).not.toContain('17 results available');
+  expect(log.textContent).toContain('1 result available');
+  expect(log.textContent).toContain('Hilfe');
+  fireEvent.blur(input);
+  expect(log.textContent).toBe('');
+});
+
+test('accessibility > resumes announcements after a translator flattens the log', () => {
+  const { container } = render(<Select {...BASIC_PROPS} menuIsOpen />);
+  const input = container.querySelector('input.react-select__input')!;
+  const log = container.querySelector('[role="log"]')!;
+  fireEvent.focus(input);
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  log.textContent = 'Übersetzung';
+  fireEvent.blur(input);
+  expect(log.textContent).toBe('');
+  fireEvent.focus(input);
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(log.textContent).toContain('17 results available');
+});
+
 test('accessibility > announces already selected values when focused', () => {
   let { container } = render(
     <Select {...BASIC_PROPS} options={OPTIONS} value={OPTIONS[0]} />

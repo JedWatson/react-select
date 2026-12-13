@@ -1,6 +1,7 @@
 /** @jsx jsx */
-import { Fragment, ReactNode, useMemo } from 'react';
+import { Fragment, ReactNode, useMemo, useRef } from 'react';
 import { jsx } from '@emotion/react';
+import useLayoutEffect from 'use-isomorphic-layout-effect';
 import A11yText from '../internal/A11yText';
 import { defaultAriaLiveMessages, AriaSelection } from '../accessibility';
 
@@ -27,6 +28,47 @@ export interface LiveRegionProps<
   id: string;
   isAppleDevice: boolean;
 }
+
+const messageIds = [
+  'aria-selection',
+  'aria-focused',
+  'aria-results',
+  'aria-guidance',
+];
+
+const useMessageRegion = (active: boolean, texts: string[]) => {
+  const region = useRef<HTMLSpanElement>(null);
+  const previous = useRef<{
+    active: boolean;
+    texts: string[];
+    spans: Element[];
+  } | null>(null);
+
+  useLayoutEffect(() => {
+    const node = region.current!;
+    const last = previous.current;
+    const spans = last ? last.spans : Array.from(node.children);
+    previous.current = { active, texts, spans };
+    if (!last || (!active && !last.active)) return;
+
+    // React updates the original spans even when a translator replaces them
+    // with clones. Leave unchanged translations in place to avoid re-reading
+    // guidance on every key press.
+    for (let i = 0; i < spans.length; i++) {
+      if (active === last.active && texts[i] === last.texts[i]) continue;
+      if (node.contains(spans[i])) continue;
+      const copy = node.querySelector('#' + messageIds[i]);
+      if (!copy) {
+        node.textContent = '';
+        node.append(...spans);
+        return;
+      }
+      copy.replaceWith(spans[i]);
+    }
+  });
+
+  return region;
+};
 
 const LiveRegion = <
   Option,
@@ -196,27 +238,35 @@ const LiveRegion = <
     isInitialFocus,
   ]);
 
-  const ScreenReaderText = (
-    <Fragment>
-      <span id="aria-selection">{ariaSelected}</span>
-      <span id="aria-focused">{ariaFocused}</span>
-      <span id="aria-results">{ariaResults}</span>
-      <span id="aria-guidance">{ariaGuidance}</span>
-    </Fragment>
-  );
+  const texts = [ariaSelected, ariaFocused, ariaResults, ariaGuidance];
+  const live = isFocused && !isInitialFocus;
+  const descriptionRef = useMessageRegion(isInitialFocus, texts);
+  const logRef = useMessageRegion(live, texts);
+
+  // Translators can reparent these spans. Clear their text instead of removing
+  // them from a parent that may no longer contain them.
+  const renderMessages = (active: boolean) =>
+    messageIds.map((messageId, index) => (
+      <span key={messageId} id={active ? messageId : undefined}>
+        {active ? texts[index] : ''}
+      </span>
+    ));
 
   return (
     <Fragment>
       {/* We use 'aria-describedby' linked to this component for the initial focus */}
       {/* action, then for all other actions we use the live region below */}
-      <A11yText id={id}>{isInitialFocus && ScreenReaderText}</A11yText>
+      <A11yText id={id} innerRef={descriptionRef}>
+        {renderMessages(isInitialFocus)}
+      </A11yText>
       <A11yText
+        innerRef={logRef}
         aria-live={ariaLive}
         aria-atomic="false"
         aria-relevant="additions text"
         role="log"
       >
-        {isFocused && !isInitialFocus && ScreenReaderText}
+        {renderMessages(live)}
       </A11yText>
     </Fragment>
   );

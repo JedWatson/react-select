@@ -168,14 +168,24 @@ exports[`defaults - snapshot 1`] = `
     <span
       class="emotion-1"
       id="react-select-2-live-region"
-    />
+    >
+      <span />
+      <span />
+      <span />
+      <span />
+    </span>
     <span
       aria-atomic="false"
       aria-live="polite"
       aria-relevant="additions text"
       class="emotion-1"
       role="log"
-    />
+    >
+      <span />
+      <span />
+      <span />
+      <span />
+    </span>
     <div
       class=" emotion-3"
     >
