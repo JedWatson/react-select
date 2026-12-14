@@ -8,6 +8,7 @@ import {
   KeyboardEventHandler,
   MouseEventHandler,
   ReactNode,
+  ReactElement,
   RefCallback,
   TouchEventHandler,
 } from 'react';
@@ -622,6 +623,30 @@ const shouldHideSelectedOptions = <
 
 let instanceId = 1;
 
+const shallowEqual = (a: object, b: object) => {
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) {
+    return false;
+  }
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    if (!Object.hasOwn(b, key) || !Object.is(a[key], b[key])) {
+      return false
+    }
+  }
+  return true;
+}
+
+interface CachedOption<Option> {
+  element: ReactElement;
+  data: Option;
+  isDisabled: boolean;
+  isSelected: boolean;
+  isFocused: boolean;
+  label: string;
+  value: string;
+}
+
 export default class Select<
   Option = unknown,
   IsMulti extends boolean = false,
@@ -659,6 +684,12 @@ export default class Select<
   openAfterFocus = false;
   scrollToFocusedOptionOnUpdate = false;
   userIsDragging?: boolean;
+  optionCache: {
+    props: object;
+    selectValue: Options<Option>;
+    isAppleDevice: boolean;
+    elements: Map<string, CachedOption<Option>>;
+  } | null = null;
 
   // Refs
   // ------------------------------
@@ -1698,6 +1729,16 @@ export default class Select<
     event.preventDefault();
   };
 
+  canRenderCached(cached, props) {
+    const { data, isFocused, isDisabled, isSelected, label, value} = props;
+    return cached &&
+      cached.isFocused === isFocused &&
+      cached.isDisabled === isDisabled &&
+      cached.isSelected === isSelected &&
+      cached.label === label &&
+      cached.value === value;
+  }
+
   // ==============================
   // Renderers
   // ==============================
@@ -1984,12 +2025,36 @@ export default class Select<
       onMenuScrollToBottom,
     } = this.props;
 
-    if (!menuIsOpen) return null;
+    if (!menuIsOpen) {
+      this.optionCache = null;
+      return null;
+    }
+
+    const { selectValue, isAppleDevice: appleDevice } = this.state;
+    const previous = this.optionCache;
+    const reusable =
+      previous &&
+      previous.selectValue === selectValue &&
+      shallowEqual(previous.props, this.props)
+        ? previous.elements
+        : null;
+    const elements = new Map<string, CachedOption<Option>>();
+    this.optionCache = {
+      props: this.props,
+      selectValue,
+      isAppleDevice: appleDevice,
+      elements,
+    }
 
     // TODO: Internal Option Type here
     const render = (props: CategorizedOption<Option>, id: string) => {
       const { type, data, isDisabled, isSelected, label, value } = props;
       const isFocused = focusedOption === data;
+      const cached = reusable && reusable.get(id);
+      if (this.canRenderCached(cached, props)) {
+        elements.set(id, cached);
+        return cached.element;
+      }
       const onHover = isDisabled ? undefined : () => this.onOptionHover(data);
       const onSelect = isDisabled ? undefined : () => this.selectOption(data);
       const optionId = `${this.getElementId('option')}-${id}`;
@@ -2003,7 +2068,7 @@ export default class Select<
         'aria-selected': this.state.isAppleDevice ? undefined : isSelected, // is not supported on Apple devices
       };
 
-      return (
+      const element = (
         <Option
           {...commonProps}
           innerProps={innerProps}
@@ -2020,6 +2085,17 @@ export default class Select<
           {this.formatOptionLabel(props.data, 'menu')}
         </Option>
       );
+      elements.set(id, {
+        element,
+        data,
+        isDisabled,
+        isSelected,
+        isFocused,
+        label,
+        value,
+      });
+
+      return element;
     };
 
     let menuUI: ReactNode;
