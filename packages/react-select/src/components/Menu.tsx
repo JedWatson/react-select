@@ -331,8 +331,10 @@ export const MenuPlacer = <
   const [maxHeight, setMaxHeight] = useState(maxMenuHeight);
   const [placement, setPlacement] = useState<CoercedMenuPlacement | null>(null);
   const { controlHeight } = theme.spacing;
+  const { isLoading } = props.selectProps;
+  const wasLoading = useRef(isLoading);
 
-  useLayoutEffect(() => {
+  const calculatePlacement = useCallback(() => {
     const menuEl = ref.current;
     if (!menuEl) return;
 
@@ -361,6 +363,31 @@ export const MenuPlacer = <
     minMenuHeight,
     setPortalPlacement,
     controlHeight,
+  ]);
+
+  useLayoutEffect(calculatePlacement, [calculatePlacement]);
+
+  useLayoutEffect(() => {
+    // A loading notice can fit below the control even when the loaded options
+    // do not. Re-measure an unconstrained bottom menu when loading completes.
+    // A menu already flipped or constrained has been sized for its space.
+    if (
+      wasLoading.current &&
+      !isLoading &&
+      menuPlacement === 'auto' &&
+      placement === 'bottom' &&
+      maxHeight === maxMenuHeight
+    ) {
+      calculatePlacement();
+    }
+    wasLoading.current = isLoading;
+  }, [
+    isLoading,
+    menuPlacement,
+    placement,
+    maxHeight,
+    maxMenuHeight,
+    calculatePlacement,
   ]);
 
   return children({
