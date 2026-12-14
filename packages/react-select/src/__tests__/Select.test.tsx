@@ -2427,6 +2427,33 @@ test('accessibility > interacting with multi values options shows correct A11yTe
   );
 });
 
+test('multi value gets the is-focused class while it is focused with the keyboard', () => {
+  const { container } = render(
+    <Select
+      {...BASIC_PROPS}
+      isMulti
+      value={[OPTIONS[0], OPTIONS[1]]}
+      onChange={jest.fn()}
+    />
+  );
+  const input = container.querySelector('input.react-select__input')!;
+  const focusedClass = 'react-select__multi-value--is-focused';
+  const chips = () => container.querySelectorAll('.react-select__multi-value');
+
+  // nothing is focused to begin with
+  expect(container.querySelector(`.${focusedClass}`)).toBeNull();
+
+  // ArrowLeft focuses the last chip
+  fireEvent.keyDown(input, { keyCode: 37, key: 'ArrowLeft' });
+  expect(chips()[0].classList.contains(focusedClass)).toBe(false);
+  expect(chips()[1].classList.contains(focusedClass)).toBe(true);
+
+  // ArrowLeft again moves the focus to the first chip
+  fireEvent.keyDown(input, { keyCode: 37, key: 'ArrowLeft' });
+  expect(chips()[0].classList.contains(focusedClass)).toBe(true);
+  expect(chips()[1].classList.contains(focusedClass)).toBe(false);
+});
+
 test('accessibility > screenReaderStatus function prop > to pass custom text to A11yText', () => {
   const screenReaderStatus = ({ count }: { count: number }) =>
     `There are ${count} options available`;

@@ -169,6 +169,7 @@ const MultiValue = <
     data,
     innerProps,
     isDisabled,
+    isFocused,
     removeProps,
     selectProps,
   } = props;
@@ -182,6 +183,7 @@ const MultiValue = <
         ...getStyleProps(props, 'multiValue', {
           'multi-value': true,
           'multi-value--is-disabled': isDisabled,
+          'multi-value--is-focused': isFocused,
         }),
         ...innerProps,
       }}
