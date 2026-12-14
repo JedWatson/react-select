@@ -630,7 +630,7 @@ const shallowEqual = (a: object, b: object) => {
   }
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
-    if (!Object.hasOwn(b, key) || !Object.is(a[key], b[key])) {
+    if (!(key in b) || !Object.is((a as any)[key], (b as any)[key])) {
       return false
     }
   }
@@ -1729,9 +1729,14 @@ export default class Select<
     event.preventDefault();
   };
 
-  canRenderCached(cached, props) {
-    const { data, isFocused, isDisabled, isSelected, label, value} = props;
+  canRenderCached(
+    cached: CachedOption<Option> | null | undefined,
+    props: CategorizedOption<Option>,
+    isFocused: boolean
+  ) {
+    const { data, isDisabled, isSelected, label, value} = props;
     return cached &&
+      cached.data === data &&
       cached.isFocused === isFocused &&
       cached.isDisabled === isDisabled &&
       cached.isSelected === isSelected &&
@@ -2034,6 +2039,7 @@ export default class Select<
     const previous = this.optionCache;
     const reusable =
       previous &&
+      previous.isAppleDevice === appleDevice &&
       previous.selectValue === selectValue &&
       shallowEqual(previous.props, this.props)
         ? previous.elements
@@ -2051,7 +2057,7 @@ export default class Select<
       const { type, data, isDisabled, isSelected, label, value } = props;
       const isFocused = focusedOption === data;
       const cached = reusable && reusable.get(id);
-      if (this.canRenderCached(cached, props)) {
+      if (this.canRenderCached(cached, props, isFocused)) {
         elements.set(id, cached);
         return cached.element;
       }
