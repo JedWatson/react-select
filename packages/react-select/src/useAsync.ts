@@ -150,7 +150,7 @@ export default function useAsync<
         setLoadedOptions([]);
         setIsLoading(false);
         setPassEmptyOptions(false);
-        return;
+        return inputValue;
       }
       if (cacheOptions && optionsCache[inputValue]) {
         setStateInputValue(inputValue);
@@ -176,6 +176,7 @@ export default function useAsync<
           );
         });
       }
+      return inputValue;
     },
     [
       cacheOptions,
