@@ -212,6 +212,43 @@ test('in case of callbacks display the most recently-requested loaded options (i
   );
 });
 
+cases(
+  'uses the value returned from onInputChange as the input value',
+  ({ typedValue, expectedValue }) => {
+    const onInputChange = (inputValue: string) =>
+      inputValue.replace(/[^a-z]/g, '').slice(0, 3);
+    let { container } = render(
+      <Async
+        className="react-select"
+        classNamePrefix="react-select"
+        loadOptions={(_, callback) => callback([])}
+        onInputChange={onInputChange}
+      />
+    );
+    let input = container.querySelector(
+      'input.react-select__input'
+    ) as HTMLInputElement;
+    fireEvent.input(input, {
+      target: {
+        value: typedValue,
+      },
+      bubbles: true,
+      cancelable: true,
+    });
+    expect(input.value).toBe(expectedValue);
+  },
+  {
+    'when it returns a shortened value': {
+      typedValue: 'dogs',
+      expectedValue: 'dog',
+    },
+    'when it returns an empty string': {
+      typedValue: '#',
+      expectedValue: '',
+    },
+  }
+);
+
 // QUESTION: we currently do not do this, do we want to?
 test.skip('in case of callbacks should handle an error by setting options to an empty array', () => {
   const loadOptions = (
