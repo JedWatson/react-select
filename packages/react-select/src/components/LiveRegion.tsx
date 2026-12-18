@@ -119,8 +119,19 @@ const LiveRegion = <
     );
 
     if (focused && messages.onFocus) {
+      const group =
+        focused === focusedOption
+          ? (options as readonly (Option | Group)[]).find(
+              (item): item is Group =>
+                !!item &&
+                typeof item === 'object' &&
+                'options' in item &&
+                (item as Group).options.includes(focused)
+            )
+          : undefined;
       const onFocusProps = {
         focused,
+        group,
         label: getOptionLabel(focused),
         isDisabled: isOptionDisabled(focused, selectValue),
         isSelected,
@@ -140,6 +151,7 @@ const LiveRegion = <
     getOptionLabel,
     isOptionDisabled,
     messages,
+    options,
     focusableOptions,
     selectValue,
     isAppleDevice,
