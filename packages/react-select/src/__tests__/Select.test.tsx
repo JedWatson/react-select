@@ -2474,6 +2474,38 @@ test('accessibility > screenReaderStatus function prop > to pass custom text to 
   );
 });
 
+test('accessibility > onFocus message receives the group of the focused option', () => {
+  const groupedOptions: GroupBase<Option>[] = [
+    { label: 'Fruits', options: [OPTIONS[0], OPTIONS[1]] },
+    { label: 'Veg', options: [OPTIONS[2]] },
+  ];
+  const ariaLiveMessages: AriaLiveMessages<Option, boolean, GroupBase<Option>> =
+    {
+      onFocus: ({ label, group }) =>
+        `${label} in group ${group ? group.label : 'none'}`,
+    };
+
+  const { container } = render(
+    <Select
+      {...BASIC_PROPS}
+      ariaLiveMessages={ariaLiveMessages}
+      options={groupedOptions}
+      inputValue={''}
+      menuIsOpen
+    />
+  );
+
+  fireEvent.focus(container.querySelector('input.react-select__input')!);
+  fireEvent.keyDown(container.querySelector('.react-select__menu')!, {
+    keyCode: 40,
+    key: 'ArrowDown',
+  });
+
+  expect(container.querySelector('#aria-focused')!.textContent).toMatch(
+    `${groupedOptions[0].options[0].label} in group ${groupedOptions[0].label}`
+  );
+});
+
 test('accessibility > A11yTexts can be provided through ariaLiveMessages prop', () => {
   const ariaLiveMessages: AriaLiveMessages<Option, boolean, GroupBase<Option>> =
     {

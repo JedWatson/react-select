@@ -61,6 +61,8 @@ export interface AriaOnFocusProps<Option, Group extends GroupBase<Option>> {
   context: OptionContext;
   /** Option that is being focused */
   focused: Option;
+  /** Group that the focused menu option belongs to, if the options are grouped */
+  group?: Group;
   /** Boolean indicating whether focused menu option has been disabled */
   isDisabled: boolean;
   /** Boolean indicating whether focused menu option is an already selected option */
@@ -156,6 +158,7 @@ export const defaultAriaLiveMessages = {
     const {
       context,
       focused,
+      group,
       options,
       label = '',
       selectValue,
@@ -174,7 +177,11 @@ export const defaultAriaLiveMessages = {
     if (context === 'menu' && isAppleDevice) {
       const disabled = isDisabled ? ' disabled' : '';
       const status = `${isSelected ? ' selected' : ''}${disabled}`;
-      return `${label}${status}, ${getArrayIndex(options, focused)}.`;
+      const groupLabel = group?.label ? `, group ${group.label}` : '';
+      return `${label}${status}${groupLabel}, ${getArrayIndex(
+        options,
+        focused
+      )}.`;
     }
     return '';
   },
