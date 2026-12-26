@@ -16,7 +16,7 @@ import {
   OptionBooleanValue,
 } from './constants';
 import Select, { FormatOptionLabelMeta } from '../Select';
-import { FilterOptionOption } from '../filters';
+import { createFilter, FilterOptionOption } from '../filters';
 
 import { matchers } from '@emotion/jest';
 import { AriaLiveMessages } from '../accessibility';
@@ -272,8 +272,33 @@ cases(
       searchString: 'schoöl', // should match "school"
       expectResultsLength: 1,
     },
+    'single select > should match a dotted capital I in the label': {
+      props: {
+        ...BASIC_PROPS,
+        menuIsOpen: true,
+        options: [{ label: 'İstanbul', value: '34' }],
+      },
+      searchString: 'ist',
+      expectResultsLength: 1,
+    },
+    'single select > should match a dotted capital I in the query': {
+      props: {
+        ...BASIC_PROPS,
+        menuIsOpen: true,
+        options: [{ label: 'Istanbul', value: '34' }],
+      },
+      searchString: 'İst',
+      expectResultsLength: 1,
+    },
   }
 );
+
+test('createFilter keeps the dot on İ when ignoreAccents is false', () => {
+  const filter = createFilter({ ignoreAccents: false });
+  const option = { label: 'İstanbul', value: '34', data: {} };
+  expect(filter(option, 'ist')).toBe(false);
+  expect(filter(option, 'İst')).toBe(true);
+});
 
 cases(
   'filterOption() prop - should filter only if function returns truthy for value',
