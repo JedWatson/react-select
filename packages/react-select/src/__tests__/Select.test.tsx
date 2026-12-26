@@ -51,6 +51,22 @@ const BASIC_PROPS: BasicProps = {
   value: null,
 };
 
+test('closes the menu when the document is scrolled with closeMenuOnScroll', () => {
+  const onMenuClose = jest.fn();
+  const { container } = render(
+    <Select
+      {...BASIC_PROPS}
+      menuIsOpen
+      closeMenuOnScroll
+      onMenuClose={onMenuClose}
+    />
+  );
+  fireEvent.scroll(container.querySelector('.react-select__menu-list')!);
+  expect(onMenuClose).not.toHaveBeenCalled();
+  fireEvent.scroll(document);
+  expect(onMenuClose).toHaveBeenCalledTimes(1);
+});
+
 test('snapshot - defaults', () => {
   const { container } = render(
     <Select
