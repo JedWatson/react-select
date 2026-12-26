@@ -240,11 +240,15 @@ const diacritics = [
   },
 ];
 
+// Lowercasing İ produces two code points. Match both before the single i.
+const lowercaseDottedI = 'i\u0307';
 const anyDiacritic = new RegExp(
-  '[' + diacritics.map((d) => d.letters).join('') + ']',
+  lowercaseDottedI + '|[' + diacritics.map((d) => d.letters).join('') + ']',
   'g'
 );
-const diacriticToBase: { [letters: string]: string } = {};
+const diacriticToBase: { [letters: string]: string } = {
+  [lowercaseDottedI]: 'i',
+};
 
 for (let i = 0; i < diacritics.length; i++) {
   let diacritic = diacritics[i];
