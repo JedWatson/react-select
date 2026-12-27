@@ -57,6 +57,7 @@ test('closes the menu when the document is scrolled with closeMenuOnScroll', () 
     <Select
       {...BASIC_PROPS}
       menuIsOpen
+      instanceId="scroll-test"
       closeMenuOnScroll
       onMenuClose={onMenuClose}
     />
@@ -65,6 +66,34 @@ test('closes the menu when the document is scrolled with closeMenuOnScroll', () 
   expect(onMenuClose).not.toHaveBeenCalled();
   fireEvent.scroll(document);
   expect(onMenuClose).toHaveBeenCalledTimes(1);
+});
+
+test('does not close the menu on scroll after closeMenuOnScroll becomes false', () => {
+  const onMenuClose = jest.fn();
+  const { rerender } = render(
+    <Select
+      {...BASIC_PROPS}
+      menuIsOpen
+      instanceId="scroll-test"
+      closeMenuOnScroll
+      onMenuClose={onMenuClose}
+    />
+  );
+
+  rerender(
+    <Select
+      {...BASIC_PROPS}
+      menuIsOpen
+      instanceId="scroll-test"
+      closeMenuOnScroll={false}
+      onMenuClose={onMenuClose}
+    />
+  );
+
+  fireEvent.scroll(document);
+  fireEvent.scroll(document.documentElement);
+  fireEvent.scroll(document.body);
+  expect(onMenuClose).not.toHaveBeenCalled();
 });
 
 test('snapshot - defaults', () => {

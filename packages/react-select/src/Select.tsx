@@ -1373,7 +1373,7 @@ export default class Select<
     }
   };
   onScroll = (event: Event) => {
-    if (typeof this.props.closeMenuOnScroll === 'boolean') {
+    if (this.props.closeMenuOnScroll === true) {
       if (
         event.target === document ||
         (event.target instanceof HTMLElement && isDocumentElement(event.target))
