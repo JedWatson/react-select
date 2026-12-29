@@ -76,6 +76,8 @@ export default function Advanced() {
       trim: true,
       ~~~
 
+      With ignoreAccents enabled, typing “ose” also matches “ọ̀sẹ̀”. This includes accents stored separately from the Latin letters they modify.
+
       Below is an example of how you could use the createFilter function to customise filtration logic in react-select.
 
       ${(
