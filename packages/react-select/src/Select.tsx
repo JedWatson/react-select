@@ -693,7 +693,7 @@ export default class Select<
       const focusableOptionsWithIds: FocusableOptionWithId<Option>[] =
         this.getFocusableOptionsWithIds();
       const focusableOptions = this.buildFocusableOptions();
-      const optionIndex = focusableOptions.indexOf(this.state.selectValue[0]);
+      const optionIndex = this.setInitialFocus(focusableOptions, true);
       this.state.focusableOptionsWithIds = focusableOptionsWithIds;
       this.state.focusedOption = focusableOptions[optionIndex];
       this.state.focusedOptionId = getFocusedOptionId(
@@ -826,6 +826,13 @@ export default class Select<
     const { isFocused } = this.state;
 
     if (
+      this.passiveOption !== this.state.focusedOption ||
+      prevProps.inputValue !== this.props.inputValue
+    ) {
+      this.passiveOption = null;
+    }
+
+    if (
       // ensure focus is restored correctly when the control becomes enabled
       (isFocused && !isDisabled && prevProps.isDisabled) ||
       // ensure focus is on the Input when the menu opens
@@ -901,13 +908,37 @@ export default class Select<
   focus = this.focusInput;
   blur = this.blurInput;
 
+  private passiveOption: Option | null = null;
+
+  private setInitialFocus(options: Options<Option>, initiallyOpen = false) {
+    this.passiveOption = null;
+    const { selectValue } = this.state;
+    const index = options.indexOf(selectValue[0]);
+    // Prefer the exact option when multiple options share a value.
+    if (index !== -1 || this.props.isMulti || !selectValue.length) return index;
+
+    const match = options.findIndex((option) =>
+      this.isOptionSelected(option, selectValue)
+    );
+    // Restoring focus must not turn a Tab through the form into a selection.
+    if (
+      match !== -1 &&
+      (initiallyOpen ||
+        this.props.openMenuOnFocus ||
+        this.isOptionDisabled(options[match], selectValue))
+    ) {
+      this.passiveOption = options[match];
+    }
+    return match;
+  }
+
   openMenu(focusOption: 'first' | 'last') {
-    const { selectValue, isFocused } = this.state;
+    const { isFocused } = this.state;
     const focusableOptions = this.buildFocusableOptions();
     let openAtIndex = focusOption === 'first' ? 0 : focusableOptions.length - 1;
 
     if (!this.props.isMulti) {
-      const selectedIndex = focusableOptions.indexOf(selectValue[0]);
+      const selectedIndex = this.setInitialFocus(focusableOptions);
       if (selectedIndex > -1) {
         openAtIndex = selectedIndex;
       }
@@ -1616,6 +1647,7 @@ export default class Select<
           !menuIsOpen ||
           !tabSelectsValue ||
           !focusedOption ||
+          focusedOption === this.passiveOption ||
           // don't capture the event if the menu opens on focus and the focused
           // option is already selected; it breaks the flow of navigation
           (openMenuOnFocus && this.isOptionSelected(focusedOption, selectValue))
