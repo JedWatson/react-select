@@ -102,6 +102,113 @@ test('defaultMenuIsOpen prop > should open by menu default and clicking on Dropd
   expect(container.querySelector('.react-select__menu')).toBeFalsy();
 });
 
+test('initial focus > Tab does not change a value restored as a new object', () => {
+  const onChange = jest.fn();
+  const { getByRole } = render(
+    <Select
+      {...BASIC_PROPS}
+      defaultValue={{ ...OPTIONS[2] }}
+      openMenuOnFocus
+      onChange={onChange}
+    />
+  );
+  const input = getByRole('combobox');
+  fireEvent.focus(input);
+  expect(fireEvent.keyDown(input, { key: 'Tab' })).toBe(true);
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('initial focus > Enter selects the matching option in an initially open menu', () => {
+  const onChange = jest.fn();
+  const { getByRole } = render(
+    <Select
+      {...BASIC_PROPS}
+      defaultMenuIsOpen
+      defaultValue={{ ...OPTIONS[2] }}
+      onChange={onChange}
+    />
+  );
+  fireEvent.keyDown(getByRole('combobox'), { key: 'Enter' });
+  expect(onChange).toHaveBeenCalledWith(OPTIONS[2], expect.anything());
+});
+
+test('initial focus > prefer the exact option when values repeat', () => {
+  const { container, getByRole } = render(
+    <Select
+      {...BASIC_PROPS}
+      options={[{ ...OPTIONS[2], label: 'other' }, OPTIONS[2]]}
+      value={OPTIONS[2]}
+    />
+  );
+  fireEvent.keyDown(getByRole('combobox'), { key: 'ArrowDown' });
+  expect(
+    container.querySelector('.react-select__option--is-focused')!.textContent
+  ).toBe(OPTIONS[2].label);
+});
+
+test('initial focus > Tab leaves a restored value in an initially open menu', () => {
+  const onChange = jest.fn();
+  const { getByRole } = render(
+    <Select
+      {...BASIC_PROPS}
+      defaultMenuIsOpen
+      defaultValue={{ ...OPTIONS[2] }}
+      onChange={onChange}
+    />
+  );
+  const input = getByRole('combobox');
+  fireEvent.focus(input);
+  expect(fireEvent.keyDown(input, { key: 'Tab' })).toBe(true);
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('initial focus > Tab can leave a restored disabled option', () => {
+  const onChange = jest.fn();
+  const { getByRole } = render(
+    <Select
+      {...BASIC_PROPS}
+      defaultValue={{ ...OPTIONS[2] }}
+      isOptionDisabled={(option) => option === OPTIONS[2]}
+      onChange={onChange}
+    />
+  );
+  const input = getByRole('combobox');
+  fireEvent.focus(input);
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(fireEvent.keyDown(input, { key: 'Tab' })).toBe(true);
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('initial focus > Tab does not restore an outdated controlled value', () => {
+  const onChange = jest.fn();
+  const props = { ...BASIC_PROPS, openMenuOnFocus: true, onChange };
+  const { getByRole, rerender } = render(
+    <Select {...props} value={{ ...OPTIONS[2] }} />
+  );
+  const input = getByRole('combobox');
+  fireEvent.focus(input);
+  rerender(<Select {...props} value={OPTIONS[0]} />);
+  expect(fireEvent.keyDown(input, { key: 'Tab' })).toBe(true);
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('initial focus > Tab selects after moving away from a restored option', () => {
+  const onChange = jest.fn();
+  const { getByRole } = render(
+    <Select
+      {...BASIC_PROPS}
+      defaultMenuIsOpen
+      defaultValue={{ ...OPTIONS[2] }}
+      onChange={onChange}
+    />
+  );
+  const input = getByRole('combobox');
+  fireEvent.focus(input);
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(fireEvent.keyDown(input, { key: 'Tab' })).toBe(false);
+  expect(onChange).toHaveBeenCalledWith(OPTIONS[3], expect.anything());
+});
+
 test('Menu is controllable by menuIsOpen prop', () => {
   const menuClass = `.${BASIC_PROPS.classNamePrefix}__menu`;
   const { container, rerender } = render(<Select {...BASIC_PROPS} />);
