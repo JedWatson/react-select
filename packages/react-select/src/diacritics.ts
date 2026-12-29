@@ -240,8 +240,9 @@ const diacritics = [
   },
 ];
 
+// Consume combining accents only after a letter in the existing mapping.
 const anyDiacritic = new RegExp(
-  '[' + diacritics.map((d) => d.letters).join('') + ']',
+  '[' + diacritics.map((d) => d.letters).join('') + '][\u0300-\u036f]*',
   'g'
 );
 const diacriticToBase: { [letters: string]: string } = {};
@@ -254,5 +255,5 @@ for (let i = 0; i < diacritics.length; i++) {
 }
 
 export const stripDiacritics = (str: string) => {
-  return str.replace(anyDiacritic, (match) => diacriticToBase[match]);
+  return str.replace(anyDiacritic, (match) => diacriticToBase[match[0]]);
 };
