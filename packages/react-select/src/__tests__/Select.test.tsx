@@ -2330,23 +2330,72 @@ test('accessibility > to show the number of options available in A11yText when t
   const liveRegionResultsId = '#aria-results';
   fireEvent.focus(container.querySelector('input.react-select__input')!);
 
-  expect(container.querySelector(liveRegionResultsId)!.textContent).toMatch(
-    /17 results available/
+  expect(container.querySelector(liveRegionResultsId)!.textContent).toBe(
+    '17 results available.'
   );
 
   setInputValue('0');
-  expect(container.querySelector(liveRegionResultsId)!.textContent).toMatch(
-    /2 results available/
+  expect(container.querySelector(liveRegionResultsId)!.textContent).toBe(
+    '2 results available out of 17 for search term 0.'
   );
 
   setInputValue('10');
-  expect(container.querySelector(liveRegionResultsId)!.textContent).toMatch(
-    /1 result available/
+  expect(container.querySelector(liveRegionResultsId)!.textContent).toBe(
+    '1 result available out of 17 for search term 10.'
   );
 
   setInputValue('100');
-  expect(container.querySelector(liveRegionResultsId)!.textContent).toMatch(
-    /0 results available/
+  expect(container.querySelector(liveRegionResultsId)!.textContent).toBe(
+    '0 results available out of 17 for search term 100.'
+  );
+});
+
+test('accessibility > counts individual options in groups when filtering', () => {
+  const options = [
+    { label: 'Group', options: [OPTIONS[0], OPTIONS[1]] },
+    OPTIONS[2],
+  ];
+  const { container } = render(
+    <Select<Option>
+      {...BASIC_PROPS}
+      options={options}
+      inputValue="1"
+      menuIsOpen
+    />
+  );
+  fireEvent.focus(container.querySelector('input.react-select__input')!);
+
+  expect(container.querySelector('#aria-results')!.textContent).toBe(
+    '1 result available out of 3 for search term 1.'
+  );
+});
+
+test('accessibility > skips the total when all supplied options match', () => {
+  const { container } = render(
+    <Select {...BASIC_PROPS} options={[OPTIONS[0]]} inputValue="0" menuIsOpen />
+  );
+  fireEvent.focus(container.querySelector('input.react-select__input')!);
+
+  expect(container.querySelector('#aria-results')!.textContent).toBe(
+    '1 result available for search term 0.'
+  );
+});
+
+test('accessibility > skips the total when filtering is disabled', () => {
+  const { container } = render(
+    <Select
+      {...BASIC_PROPS}
+      filterOption={null}
+      isMulti
+      value={[OPTIONS[0]]}
+      inputValue="0"
+      menuIsOpen
+    />
+  );
+  fireEvent.focus(container.querySelector('input.react-select__input')!);
+
+  expect(container.querySelector('#aria-results')!.textContent).toBe(
+    '16 results available for search term 0.'
   );
 });
 
@@ -2459,8 +2508,8 @@ test('accessibility > screenReaderStatus function prop > to pass custom text to 
   );
 
   setInputValue('0');
-  expect(container.querySelector(liveRegionResultsId)!.textContent).toMatch(
-    'There are 2 options available'
+  expect(container.querySelector(liveRegionResultsId)!.textContent).toBe(
+    'There are 2 options available for search term 0.'
   );
 
   setInputValue('10');

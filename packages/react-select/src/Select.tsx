@@ -255,8 +255,8 @@ export interface Props<
   pageSize: number;
   /** Placeholder for the select value */
   placeholder: ReactNode;
-  /** Status to relay to screen readers */
-  screenReaderStatus: (obj: { count: number }) => string;
+  /** Status to relay to screen readers. During filtering, total counts all supplied options. */
+  screenReaderStatus: (obj: { count: number; total?: number }) => string;
   /**
    * Style modifier methods
    *
@@ -314,8 +314,10 @@ export const defaultProps = {
   options: [],
   pageSize: 5,
   placeholder: 'Select...',
-  screenReaderStatus: ({ count }: { count: number }) =>
-    `${count} result${count !== 1 ? 's' : ''} available`,
+  screenReaderStatus: ({ count, total }: { count: number; total?: number }) =>
+    `${count} result${count !== 1 ? 's' : ''} available${
+      total !== undefined && count < total ? ` out of ${total}` : ''
+    }`,
   styles: {},
   tabIndex: 0,
   tabSelectsValue: true,
