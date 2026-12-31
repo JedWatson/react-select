@@ -34,6 +34,26 @@ export default function Advanced() {
       # Advanced
 
       ## Accessibility
+
+      Give each select a visible label. Set the label's \`htmlFor\` and the select's \`inputId\` to the same unique ID.
+
+      ~~~jsx
+      <>
+        <label htmlFor="shipping-country">Shipping country</label>
+        <Select
+          inputId="shipping-country"
+          options={[
+            { value: 'ca', label: 'Canada' },
+            { value: 'us', label: 'United States' },
+          ]}
+        />
+      </>
+      ~~~
+
+      If visible text already serves as the label, pass its ID to \`aria-labelledby\`.
+      Use \`aria-label\` when a visible label is unavailable. The placeholder provides a description
+      and does not give the input an accessible name.
+
       Accessibility is important. React-select is committed to providing a custom experience to all users and relies heavily on the aria-live spec to provide
       a custom experience for all users. As such, we also provide an api to address internationalization or further customisation.
 
