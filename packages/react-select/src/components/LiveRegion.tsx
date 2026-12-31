@@ -49,6 +49,7 @@ const LiveRegion = <
 
   const {
     ariaLiveMessages,
+    filterOption,
     getOptionLabel,
     inputValue,
     isMulti,
@@ -145,11 +146,25 @@ const LiveRegion = <
     isAppleDevice,
   ]);
 
+  const isFiltering = menuIsOpen && !!inputValue && !!filterOption;
+  const total = useMemo(
+    () =>
+      isFiltering
+        ? options.reduce(
+            (count, item) =>
+              count + ('options' in item ? item.options.length : 1),
+            0
+          )
+        : undefined,
+    [isFiltering, options]
+  );
+
   const ariaResults = useMemo(() => {
     let resultsMsg = '';
     if (menuIsOpen && options.length && !isLoading && messages.onFilter) {
       const resultsMessage = screenReaderStatus({
         count: focusableOptions.length,
+        total,
       });
       resultsMsg = messages.onFilter({ inputValue, resultsMessage });
     }
@@ -161,6 +176,7 @@ const LiveRegion = <
     messages,
     options,
     screenReaderStatus,
+    total,
     isLoading,
   ]);
 
