@@ -2230,6 +2230,20 @@ test('accessibility > aria-activedescendant should not exist if hideSelectedOpti
   ).toBe('');
 });
 
+test('accessibility > a label names the combobox through inputId', () => {
+  const { getByRole } = render(
+    <>
+      <label htmlFor="shipping-country">Shipping country</label>
+      <Select {...BASIC_PROPS} inputId="shipping-country" />
+    </>
+  );
+
+  expect(getByRole('combobox', { name: 'Shipping country' })).toHaveAttribute(
+    'id',
+    'shipping-country'
+  );
+});
+
 cases(
   'accessibility > passes through aria-labelledby prop',
   ({ props = { ...BASIC_PROPS, 'aria-labelledby': 'testing' } }) => {
