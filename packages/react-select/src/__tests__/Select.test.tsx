@@ -156,6 +156,117 @@ test('isOptionSelected() prop > multi select > to not show the selected options 
   );
 });
 
+test('multi select > reads selected values once across groups when categorizing', () => {
+  const ref = React.createRef<Select<Option, true>>();
+  const value = OPTIONS.slice(0, 4).map((option) => ({ ...option }));
+  const getOptionValue = jest.fn((option: Option) => option.label);
+  render(
+    <Select
+      {...BASIC_PROPS}
+      ref={ref}
+      isMulti
+      options={[
+        { label: 'first', options: OPTIONS.slice(0, 2) },
+        { label: 'second', options: OPTIONS.slice(2) },
+      ]}
+      value={value}
+      getOptionValue={getOptionValue}
+    />
+  );
+
+  getOptionValue.mockClear();
+  const groups = ref.current!.buildCategorizedOptions();
+  expect(groups).toHaveLength(1);
+  expect(groups[0]).toMatchObject({
+    index: 1,
+    options: OPTIONS.slice(4).map((data) => ({ data })),
+  });
+  expect(getOptionValue.mock.calls.length).toBeLessThanOrEqual(
+    OPTIONS.length + value.length
+  );
+});
+
+test('multi select > stops reading selected values after the last match', () => {
+  const ref = React.createRef<Select<Option, true>>();
+  const value = OPTIONS.map((option) => ({ ...option }));
+  const getOptionValue = jest.fn((option: Option) => option.value);
+  render(
+    <Select
+      {...BASIC_PROPS}
+      ref={ref}
+      isMulti
+      options={OPTIONS.slice(0, 10).reverse()}
+      value={value}
+      getOptionValue={getOptionValue}
+    />
+  );
+
+  getOptionValue.mockClear();
+  expect(ref.current!.buildCategorizedOptions()).toHaveLength(0);
+  expect(getOptionValue).toHaveBeenCalledTimes(20);
+});
+
+test('multi select > matches NaN only by option identity', () => {
+  const option = { label: 'same', value: NaN };
+  const { container } = render(
+    <Select<OptionNumberValue, true>
+      {...BASIC_PROPS}
+      name={undefined}
+      isMulti
+      menuIsOpen
+      options={[
+        option,
+        { label: 'other', value: NaN },
+        ...OPTIONS_NUMBER_VALUE,
+      ]}
+      value={[option, OPTIONS_NUMBER_VALUE[0]]}
+    />
+  );
+  const labels = Array.from(
+    container.querySelectorAll('[role="option"]'),
+    (o) => o.textContent
+  );
+  expect(labels).toContain('other');
+  expect(labels).not.toContain('same');
+});
+
+test('multi select > honors the current value getter for restored options', () => {
+  const props = {
+    ...BASIC_PROPS,
+    value: [OPTIONS[0], { ...OPTIONS[1], value: 'other' }],
+  };
+  const { container, rerender } = render(
+    <Select {...props} isMulti menuIsOpen />
+  );
+  const first = () => container.querySelector('[role="option"]')!.textContent;
+  expect(first()).toBe('1');
+  rerender(
+    <Select {...props} isMulti menuIsOpen getOptionValue={(o) => o.label} />
+  );
+  expect(first()).toBe('2');
+});
+
+test('multi select > checks identity before a custom selection predicate', () => {
+  const isOptionSelected = jest.fn(
+    (o: Option) => o !== OPTIONS[0] && o !== OPTIONS[1]
+  );
+  const { container } = render(
+    <Select
+      {...BASIC_PROPS}
+      isMulti
+      menuIsOpen
+      value={[OPTIONS[0], { ...OPTIONS[1] }]}
+      isOptionSelected={isOptionSelected}
+    />
+  );
+  const options = container.querySelectorAll('[role="option"]');
+  expect(options).toHaveLength(1);
+  expect(options[0].textContent).toBe('1');
+  expect(isOptionSelected.mock.calls.every(([o]) => o !== OPTIONS[0])).toBe(
+    true
+  );
+});
+
 cases(
   'formatOptionLabel',
   ({ props, valueComponentSelector, expectedOptions }) => {
