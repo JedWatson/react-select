@@ -369,32 +369,6 @@ type CategorizedGroupOrOption<Option, Group extends GroupBase<Option>> =
   | CategorizedGroup<Option, Group>
   | CategorizedOption<Option>;
 
-function toCategorizedOption<
-  Option,
-  IsMulti extends boolean,
-  Group extends GroupBase<Option>
->(
-  props: Props<Option, IsMulti, Group>,
-  option: Option,
-  selectValue: Options<Option>,
-  index: number
-): CategorizedOption<Option> {
-  const isDisabled = isOptionDisabled(props, option, selectValue);
-  const isSelected = isOptionSelected(props, option, selectValue);
-  const label = getOptionLabel(props, option);
-  const value = getOptionValue(props, option);
-
-  return {
-    type: 'option',
-    data: option,
-    isDisabled,
-    isSelected,
-    label,
-    value,
-    index,
-  };
-}
-
 function buildCategorizedOptions<
   Option,
   IsMulti extends boolean,
@@ -403,13 +377,63 @@ function buildCategorizedOptions<
   props: Props<Option, IsMulti, Group>,
   selectValue: Options<Option>
 ): CategorizedGroupOrOption<Option, Group>[] {
+  const checkSelection = selectValue.length > 0 || !!props.isOptionSelected;
+  // A few linear lookups are cheaper than indexing a large selection for
+  // a short result list. A single group can still contain a long list.
+  const smallList = 8;
+  const selectedValues =
+    selectValue.length > 1 &&
+    !props.isOptionSelected &&
+    (props.options.length > smallList ||
+      props.options.some(
+        (item) => 'options' in item && item.options.length > smallList
+      ))
+      ? new Set<string>()
+      : null;
+  let nextSelected = 0;
+
+  function matchesSelection(option: Option, value: string) {
+    // Set treats NaN as equal to itself, unlike the strict value comparison.
+    if (!selectedValues || Number.isNaN(value)) {
+      return isOptionSelected(props, option, selectValue, value);
+    }
+    if (selectedValues.has(value)) return true;
+
+    // A short menu may only need the first few selected values. Resume at
+    // the first unread value so each one is visited at most once.
+    while (nextSelected < selectValue.length) {
+      const key = getOptionValue(props, selectValue[nextSelected++]);
+      selectedValues.add(key);
+      if (key === value) return true;
+    }
+    return false;
+  }
+
+  function toCategorizedOption(
+    option: Option,
+    index: number
+  ): CategorizedOption<Option> {
+    const isDisabled = isOptionDisabled(props, option, selectValue);
+    const value = getOptionValue(props, option);
+    const isSelected = checkSelection && matchesSelection(option, value);
+    const label = getOptionLabel(props, option);
+
+    return {
+      type: 'option',
+      data: option,
+      isDisabled,
+      isSelected,
+      label,
+      value,
+      index,
+    };
+  }
+
   return props.options
     .map((groupOrOption, groupOrOptionIndex) => {
       if ('options' in groupOrOption) {
         const categorizedOptions = groupOrOption.options
-          .map((option, optionIndex) =>
-            toCategorizedOption(props, option, selectValue, optionIndex)
-          )
+          .map(toCategorizedOption)
           .filter((categorizedOption) => isFocusable(props, categorizedOption));
         return categorizedOptions.length > 0
           ? {
@@ -421,9 +445,7 @@ function buildCategorizedOptions<
           : undefined;
       }
       const categorizedOption = toCategorizedOption(
-        props,
         groupOrOption,
-        selectValue,
         groupOrOptionIndex
       );
       return isFocusable(props, categorizedOption)
@@ -587,13 +609,14 @@ function isOptionSelected<
 >(
   props: Props<Option, IsMulti, Group>,
   option: Option,
-  selectValue: Options<Option>
+  selectValue: Options<Option>,
+  value?: string
 ): boolean {
   if (selectValue.indexOf(option) > -1) return true;
   if (typeof props.isOptionSelected === 'function') {
     return props.isOptionSelected(option, selectValue);
   }
-  const candidate = getOptionValue(props, option);
+  const candidate = value ?? getOptionValue(props, option);
   return selectValue.some((i) => getOptionValue(props, i) === candidate);
 }
 function filterOption<
