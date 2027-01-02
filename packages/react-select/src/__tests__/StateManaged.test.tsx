@@ -102,6 +102,104 @@ test('defaultMenuIsOpen prop > should open by menu default and clicking on Dropd
   expect(container.querySelector('.react-select__menu')).toBeFalsy();
 });
 
+test('menuIsOpen renders a portaled menu on mount and after reopening', () => {
+  const props = { ...BASIC_PROPS, menuPortalTarget: document.body };
+  const { container, getByRole, queryByRole, rerender } = render(
+    <Select {...props} menuIsOpen />
+  );
+  expect(getByRole('listbox')).toBeInTheDocument();
+  expect(container.querySelector('[role="listbox"]')).toBeNull();
+
+  rerender(<Select {...props} menuIsOpen={false} />);
+  expect(queryByRole('listbox')).toBeNull();
+
+  rerender(<Select {...props} menuIsOpen />);
+  expect(getByRole('listbox')).toBeInTheDocument();
+});
+
+test('defaultMenuIsOpen renders a portaled menu on mount', () => {
+  const { container, getByRole, queryByRole } = render(
+    <Select
+      {...BASIC_PROPS}
+      defaultMenuIsOpen
+      menuPortalTarget={document.body}
+    />
+  );
+  expect(getByRole('listbox')).toBeInTheDocument();
+  expect(container.querySelector('[role="listbox"]')).toBeNull();
+
+  toggleMenuOpen(container);
+  expect(queryByRole('listbox')).toBeNull();
+});
+
+test('menuIsOpen renders a fixed-position menu on mount without a portal target', () => {
+  const { container, getByRole } = render(
+    <Select {...BASIC_PROPS} menuIsOpen menuPosition="fixed" />
+  );
+  expect(container.contains(getByRole('listbox'))).toBe(true);
+});
+
+test('menuIsOpen still renders an ordinary inline menu on mount', () => {
+  const { container, getByRole } = render(
+    <Select {...BASIC_PROPS} menuIsOpen />
+  );
+  expect(container.contains(getByRole('listbox'))).toBe(true);
+});
+
+test('a closed portaled menu stays closed on mount and can be opened', () => {
+  const props = { ...BASIC_PROPS, menuPortalTarget: document.body };
+  const { getByRole, queryByRole, rerender } = render(
+    <Select {...props} menuIsOpen={false} />
+  );
+  expect(queryByRole('listbox')).toBeNull();
+
+  rerender(<Select {...props} menuIsOpen />);
+  expect(getByRole('listbox')).toBeInTheDocument();
+});
+
+test('initially open portaled menu preserves autoFocus', () => {
+  const { container, getByRole } = render(
+    <Select
+      {...BASIC_PROPS}
+      autoFocus
+      menuIsOpen
+      menuPortalTarget={document.body}
+    />
+  );
+  expect(getByRole('listbox')).toBeInTheDocument();
+  expect(container.querySelector('input')).toHaveFocus();
+});
+
+test('initially open portaled multi-select preserves selected options', () => {
+  const { getByRole } = render(
+    <Select
+      {...BASIC_PROPS}
+      isMulti
+      hideSelectedOptions={false}
+      value={[OPTIONS[0]]}
+      menuIsOpen
+      menuPortalTarget={document.body}
+    />
+  );
+  expect(getByRole('listbox')).toBeInTheDocument();
+  expect(getByRole('option', { name: OPTIONS[0].label })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  );
+});
+
+test('initially open portaled menu stays singular on StrictMode rerenders', () => {
+  const select = () => (
+    <React.StrictMode>
+      <Select {...BASIC_PROPS} menuIsOpen menuPortalTarget={document.body} />
+    </React.StrictMode>
+  );
+  const { getAllByRole, rerender } = render(select());
+  expect(getAllByRole('listbox')).toHaveLength(1);
+  for (let i = 0; i < 5; i++) rerender(select());
+  expect(getAllByRole('listbox')).toHaveLength(1);
+});
+
 test('Menu is controllable by menuIsOpen prop', () => {
   const menuClass = `.${BASIC_PROPS.classNamePrefix}__menu`;
   const { container, rerender } = render(<Select {...BASIC_PROPS} />);
