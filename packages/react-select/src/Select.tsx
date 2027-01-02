@@ -819,6 +819,13 @@ export default class Select<
     if (isAppleDevice()) {
       // eslint-disable-next-line react/no-did-mount-set-state
       this.setState({ isAppleDevice: true });
+    } else if (
+      this.props.menuIsOpen &&
+      (this.props.menuPortalTarget || this.props.menuPosition === 'fixed') &&
+      this.controlRef
+    ) {
+      // The portal cannot measure the control until its ref is attached.
+      this.forceUpdate();
     }
   }
   componentDidUpdate(prevProps: Props<Option, IsMulti, Group>) {
